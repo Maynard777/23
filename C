@@ -1,0 +1,162 @@
+DB CONNECTION
+
+<?php
+$host = "localhost";    // Server host
+$user = "root";         // MySQL username
+$pass = "";             // MySQL password (leave blank if none)
+$db   = "school_db";    // Database name
+
+// Create connection
+$conn = new mysqli($host, $user, $pass, $db);
+
+// Check connection
+if ($conn->connect_error) {
+    die("Connection failed: " . $conn->connect_error);
+}
+?>
+
+
+
+
+
+Createe
+
+
+<?php
+include "db/db_connect.php"; // include database connection
+
+// Handle form submission
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $student_no = $_POST['student_no']; 
+    $fullname = $_POST['fullname']; 
+    $course = $_POST['course']; 
+    $year_level = $_POST['year_level']; 
+
+     // ✅ Check if student number already exists
+     $check_sql = "SELECT student_no FROM students WHERE student_no = '$student_no'";
+     $check_result = mysqli_query($conn, $check_sql);
+
+     if (mysqli_num_rows($check_result) > 0) {
+        echo "<div class='alert alert-warning text-center'>
+                Student number <b>$student_no</b> already exists!
+              </div>";
+    } else {
+        // ✅ Insert query
+        $sql = "INSERT INTO students (student_no, fullname, course, year_level) 
+                VALUES ('$student_no', '$fullname', '$course', '$year_level')";
+
+        if (mysqli_query($conn, $sql)) {
+            echo "<div class='alert alert-success text-center'>New student added successfully!</div>";
+        } else {
+            echo "<div class='alert alert-danger text-center'>Error: " . mysqli_error($conn) . "</div>";
+        }
+    }
+}
+
+
+
+DELETE
+
+
+<?php
+include "db/db_connect.php"; // include database connection
+
+// Check if ID is provided
+if (isset($_GET['id'])) {
+    $id = $_GET['id'];
+
+    // Delete query
+    $sql = "DELETE FROM students WHERE id = $id";
+
+    if ($conn->query($sql) === TRUE) {
+        // Redirect back to index after delete
+        header("Location: index.php?msg=deleted");
+        exit;
+    } else {
+        echo "Error deleting record: " . $conn->error;
+    }
+} else {
+    echo "Invalid request.";
+}
+?>
+
+
+
+
+
+EDIT
+
+<?php
+include "db/db_connect.php"; // include database connection
+
+// Check if ID is provided in the URL
+if (isset($_GET['id'])) {
+    $id = $_GET['id'];
+
+    // Fetch student data by ID
+    $sql = "SELECT * FROM students WHERE id = $id";
+    $result = $conn->query($sql);
+
+    if ($result->num_rows > 0) {
+        $student = $result->fetch_assoc(); // fetch data
+    } else {
+        echo "<div class='alert alert-danger text-center'>Student not found!</div>";
+        exit;
+    }
+}
+
+// Handle form update
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $student_no = $_POST['student_no']; 
+    $fullname = $_POST['fullname']; 
+    $course = $_POST['course']; 
+    $year_level = $_POST['year_level']; 
+
+    // Update query
+    $sql = "UPDATE students 
+            SET student_no='$student_no', fullname='$fullname', course='$course', year_level='$year_level'
+            WHERE id=$id";
+
+    if ($conn->query($sql) === TRUE) {
+        echo "<div class='alert alert-success text-center'>Student updated successfully!</div>";
+        // Optional: redirect back to index
+        // header("Location: index.php"); exit;
+    } else {
+        echo "<div class='alert alert-danger text-center'>Error: " . $conn->error . "</div>";
+    }
+}
+?>
+
+
+
+
+
+
+index
+
+
+<?php
+// Include the database connection file (db_connect.php contains $conn = new mysqli(...) )
+include "db/db_connect.php";
+
+// Default SQL query: this will select all rows from the 'students' table
+$sql = "SELECT * FROM students";
+
+// Initialize variables for search input (text box) and filter option (dropdown)
+$search = "";
+$filter = "";
+
+// Check if the user submitted the search form (using GET method)
+if (isset($_GET['search']) && isset($_GET['filter'])) {
+    // Get the search keyword from the input field
+    $search = $_GET['search'];
+    // Get the selected column to filter by (student_no, fullname, course, year_level)
+    $filter = $_GET['filter'];
+
+    // If both the keyword and filter are not empty
+    if (!empty($search) && !empty($filter)) {
+        // Modify the SQL query to include a WHERE condition
+        // Example: SELECT * FROM students WHERE fullname LIKE '%Juan%'
+        $sql = "SELECT * FROM students WHERE $filter LIKE '%$search%'";
+    }
+}
